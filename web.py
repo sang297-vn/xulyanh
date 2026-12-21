@@ -122,6 +122,12 @@ h3 { font-weight: 700 !important; }
 [data-testid="stFileUploaderFile"] svg { color: #374151 !important; }
 [data-testid="stFileUploaderDeleteBtn"] button svg { color: #374151 !important; }
 [data-testid="stAlert"] p { color: inherit; }
+.stTabs [data-baseweb="tab"] p { color: #374151 !important; font-weight: 600; }
+.stTabs [aria-selected="true"] p { color: #7048e8 !important; }
+[data-testid="stCameraInput"] video, [data-testid="stCameraInput"] img { border-radius: 16px; }
+[data-testid="stCameraInput"] button { background: #111827 !important; color: white !important; }
+[data-testid="stWidgetLabel"] p, .stCheckbox p, [data-testid="stToggle"] p { color: #374151 !important; }
+[data-testid="stCaptionContainer"] p { color: #6b7280 !important; }
 .footer { text-align: center; color: #9ca3af; font-size: 13px; margin: 30px 0 10px 0; }
 </style>
 """, unsafe_allow_html=True)
@@ -157,21 +163,34 @@ st.markdown(f"""
 col1, col2 = st.columns([1, 1], gap="large")
 
 with col1:
-    st.subheader("Tải ảnh lên")
-    uploaded_file = st.file_uploader('Chọn ảnh hoa lan', label_visibility='collapsed',
-                                     type=['jpg', 'jpeg', 'png', 'bmp', 'jfif', 'webp'],
-                                     key='file_uploader1')
+    st.subheader("Chọn ảnh")
+    tab1, tab2 = st.tabs(["Tải ảnh lên", "Chụp bằng camera"])
+    with tab1:
+        anh_tai = st.file_uploader('Chọn ảnh hoa lan', label_visibility='collapsed',
+                                   type=['jpg', 'jpeg', 'png', 'bmp', 'jfif', 'webp'],
+                                   key='file_uploader1')
+    with tab2:
+        # chi bat camera khi nguoi dung bam, de trang web khong xin quyen camera ngay khi mo
+        bat_camera = st.toggle("Bật camera")
+        anh_camera = None
+        if bat_camera:
+            st.caption("Cho phép trình duyệt dùng camera, đưa bông hoa vào khung hình rồi bấm Take Photo.")
+            anh_camera = st.camera_input('Chụp ảnh hoa lan', label_visibility='collapsed')
+
+    # uu tien anh vua chup bang camera, neu khong co thi lay anh tai len
+    uploaded_file = anh_camera if anh_camera is not None else anh_tai
     if uploaded_file is not None:
         os.makedirs('uploads', exist_ok=True)
         with open(os.path.join('uploads', uploaded_file.name), 'wb') as f:
             f.write(uploaded_file.getbuffer())
-        st.image(uploaded_file, use_container_width=True)
+        if uploaded_file is anh_tai:
+            st.image(uploaded_file, use_container_width=True)
 
 with col2:
     st.subheader("Kết quả")
     if uploaded_file is None:
         st.markdown('<div class="the" style="color:#6b7280">Chưa có ảnh. Hãy chọn hoặc kéo thả một ảnh hoa lan '
-                    'vào ô bên trái, mô hình sẽ cho biết đó là loài nào.</div>', unsafe_allow_html=True)
+                    'vào ô bên trái, hoặc chụp bằng camera, mô hình sẽ cho biết đó là loài nào.</div>', unsafe_allow_html=True)
     else:
         result = classify_images(uploaded_file)
         i = int(np.argmax(result))
