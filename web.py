@@ -110,7 +110,18 @@ header[data-testid="stHeader"] { background: transparent; }
 
 [data-testid="stFileUploaderDropzone"] { background: white; border: 2px dashed #cbd5e1; border-radius: 16px; padding: 26px; }
 [data-testid="stImage"] img { border-radius: 16px; }
-h3 { font-weight: 700 !important; color: #111827; }
+/* co dinh mau chu, de web khong bi mo khi trinh duyet dang o che do toi (dark mode) */
+.stApp { color: #111827; }
+h1, h2, h3, h4 { color: #111827 !important; }
+.header h1 { color: white !important; }
+h3 { font-weight: 700 !important; }
+[data-testid="stFileUploaderDropzone"] span, [data-testid="stFileUploaderDropzone"] small,
+[data-testid="stFileUploaderDropzone"] svg { color: #4b5563 !important; }
+[data-testid="stFileUploaderDropzone"] button { background: #111827; color: white !important; border: none; }
+[data-testid="stFileUploaderFile"] div, [data-testid="stFileUploaderFile"] small,
+[data-testid="stFileUploaderFile"] svg { color: #374151 !important; }
+[data-testid="stFileUploaderDeleteBtn"] button svg { color: #374151 !important; }
+[data-testid="stAlert"] p { color: inherit; }
 .footer { text-align: center; color: #9ca3af; font-size: 13px; margin: 30px 0 10px 0; }
 </style>
 """, unsafe_allow_html=True)
