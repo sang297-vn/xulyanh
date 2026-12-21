@@ -117,15 +117,19 @@ h1, h2, h3, h4 { color: #111827 !important; }
 h3 { font-weight: 700 !important; }
 [data-testid="stFileUploaderDropzone"] span, [data-testid="stFileUploaderDropzone"] small,
 [data-testid="stFileUploaderDropzone"] svg { color: #4b5563 !important; }
-[data-testid="stFileUploaderDropzone"] button { background: #111827; color: white !important; border: none; }
+[data-testid="stFileUploaderDropzone"] button { background: white !important; border: 1px solid #d1d5db !important; }
+[data-testid="stFileUploaderDropzone"] button, [data-testid="stFileUploaderDropzone"] button * { color: #111827 !important; }
 [data-testid="stFileUploaderFile"] div, [data-testid="stFileUploaderFile"] small,
 [data-testid="stFileUploaderFile"] svg { color: #374151 !important; }
 [data-testid="stFileUploaderDeleteBtn"] button svg { color: #374151 !important; }
 [data-testid="stAlert"] p { color: inherit; }
-.stTabs [data-baseweb="tab"] p { color: #374151 !important; font-weight: 600; }
-.stTabs [aria-selected="true"] p { color: #7048e8 !important; }
+button[role="tab"], button[role="tab"] * { color: #4b5563 !important; font-weight: 600; }
+button[role="tab"][aria-selected="true"], button[role="tab"][aria-selected="true"] * { color: #7048e8 !important; }
 [data-testid="stCameraInput"] video, [data-testid="stCameraInput"] img { border-radius: 16px; }
-[data-testid="stCameraInput"] button { background: #111827 !important; color: white !important; }
+[data-testid="stCameraInput"] > div { background: #eef0f4 !important; border-radius: 16px; }
+[data-testid="stCameraInput"] > div p, [data-testid="stCameraInput"] > div span { color: #374151 !important; }
+[data-testid="stCameraInput"] button { background: #111827 !important; }
+[data-testid="stCameraInput"] button, [data-testid="stCameraInput"] button * { color: white !important; }
 [data-testid="stWidgetLabel"] p, .stCheckbox p, [data-testid="stToggle"] p { color: #374151 !important; }
 [data-testid="stCaptionContainer"] p { color: #6b7280 !important; }
 .footer { text-align: center; color: #9ca3af; font-size: 13px; margin: 30px 0 10px 0; }
