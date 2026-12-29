@@ -1,54 +1,31 @@
-# Phân loại hoa lan bằng mạng CNN
+# Nhận diện hoa và gợi ý tưới nước (bản đưa lên mạng)
 
-Dựng lại từ báo cáo BTL môn Xử lý ảnh (ĐH Bách Khoa Hà Nội, 12/2024).
-TensorFlow/Keras để huấn luyện, Streamlit cho giao diện web.
+Bài tập lớn môn Xử lý ảnh, Đại học Bách khoa Hà Nội. Nhận diện 15 loài hoa qua camera hoặc ảnh tải lên,
+báo "Không phải hoa" với vật khác, gợi ý lượng nước tưới theo cỡ chậu.
 
-## Cấu trúc
+## Đưa lên Streamlit Community Cloud
 
-```
-XLa/
-├── dataset/
-│   ├── training set/<tên loài>/   # 80% ảnh
-│   └── testing set/<tên loài>/    # 20% ảnh (dùng làm validation)
-├── xu_ly_anh.py       # TOÀN BỘ xử lý ảnh: tải ảnh, CNN, huấn luyện, dự đoán
-├── web.py             # TOÀN BỘ giao diện web (Streamlit)
-├── models/            # Orchid_Recog_Model.h5, class_names.json
-├── reports/figures/   # đồ thị accuracy, ảnh data augmentation
-└── .vscode/           # cấu hình chạy sẵn trong VS Code
-```
+1. Tạo repo trên GitHub rồi tải **toàn bộ nội dung** thư mục này lên, giữ nguyên các thư mục con
+   (nhớ cả thư mục ẩn `.streamlit`; trên Mac bấm Cmd + Shift + . để thấy).
+   File lớn nhất khoảng 9 MB nên tải được bằng trình duyệt.
+2. Vào https://share.streamlit.io, tạo app từ repo đó, **Main file path** là `web.py`.
+3. Trong **Advanced settings** chọn **Python 3.12**, rồi bấm Deploy.
 
-5 loài: Calopogon tuberosus, Corallorhiza maculata, Cypripedium acaule,
-Cypripedium parviflorum, Epipactis palustris.
+Camera chỉ hoạt động khi web mở bằng https (Streamlit Cloud có sẵn).
 
-## Cách chạy
+## Chạy thử trên máy
 
 ```bash
-cd ~/XLa
-python3 -m venv .venv            # đã tạo sẵn
-.venv/bin/pip install -r requirements.txt
+pip install -r requirements.txt
+streamlit run web.py
 ```
 
-1. **Chuẩn bị dữ liệu**: chép ảnh của nhóm vào `dataset/training set/<loài>/` và
-   `dataset/testing set/<loài>/`. Nếu chưa có, chạy
-   `.venv/bin/python xu_ly_anh.py download` để tải ảnh mẫu.
-2. **Huấn luyện**: `.venv/bin/python xu_ly_anh.py train` (hoặc `train 150` để chạy 150 epochs).
-   Dự đoán 1 ảnh: `.venv/bin/python xu_ly_anh.py predict anh.jpg`.
-3. **Chạy web**: `.venv/bin/streamlit run web.py`, rồi mở http://localhost:8501.
+## Ghi chú
 
-Trong VS Code: mở thư mục `XLa`, chọn trình thông dịch `.venv`, rồi vào
-**Run and Debug** chọn 1 → 2 → 3.
-
-## Chỗ báo cáo không ghi rõ (mình tự chọn)
-
-| Nội dung | Báo cáo | Ở đây |
-|---|---|---|
-| Bộ dữ liệu | "lấy trên Kaggle", không ghi tên | Ảnh iNaturalist (research grade, giấy phép CC) tải qua GBIF |
-| Số lớp | Chữ: 5 loài lan. Ảnh code: `Dense(6)` có thêm `Rose` | Số lớp = số thư mục con (mặc định 5) |
-| Tăng cường dữ liệu | Có, nhưng không in code | RandomFlip, RandomRotation(0.1), RandomZoom(0.1) |
-| Compile | Không in | Adam, SparseCategoricalCrossentropy(from_logits=True) |
-| Batch size | Không ghi | 32 |
-| Tỉ lệ chia | "testing 80% / validation 20%" (có vẻ nhầm tên) | training set 80%, testing set 20% |
-| App Android | Có ở mục 5.3 | Chưa làm |
-
-Kết quả báo cáo: khoảng 90% validation accuracy sau 80–150 epochs.
-Kết quả bản dựng lại: 90,8% trên testing set sau 80 epochs.
+- Model chạy bằng ONNX Runtime trên CPU. `models/bo_do.onnx` được chia thành các file `.part1`, `.part2`..., web tự ghép.
+- Kết quả trên 607 ảnh test: cả hệ thống tự tìm hoa và gọi đúng tên 88,8%. Riêng lúc quét camera,
+  web dùng ảnh nhỏ hơn cho nhanh, đạt 85,7%.
+- Số ml là ước tính theo cỡ chậu (công thức trong `tuoi_nuoc.py`), không phải số đo.
+- Bộ dò dùng YOLO-World của Ultralytics, giấy phép AGPL-3.0: khi đưa web lên công khai thì mã nguồn cũng phải công khai.
+- Ảnh mẫu 10 loài mới: iNaturalist, CC BY 4.0, tác giả ghi trong `anh_mau/nguon.json`.
+- Thư mục này được tạo bằng `tao_ban_deploy.py` trong dự án gốc.

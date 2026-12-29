@@ -1,3 +1,5 @@
-tensorflow>=2.22
-streamlit
-pillow
+streamlit==1.50.0
+onnxruntime>=1.19
+opencv-python-headless>=4.10
+numpy>=1.26
+pillow>=11,<12
