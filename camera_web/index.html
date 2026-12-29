@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<!-- Quet camera lien tuc trong trinh duyet. Moi lan gui 1 khung hinh cho web.py,
+     nhan lai danh sach khung roi ve de len video, xong moi gui khung tiep theo. -->
+<style>
+  * { box-sizing: border-box; font-family: Inter, -apple-system, "Segoe UI", Arial, sans-serif; }
+  body { margin: 0; color: #111827; }
+  #khung { position: relative; width: 100%; background: #111827; border-radius: 16px; overflow: hidden; aspect-ratio: 16 / 9; }
+  video, canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  video { object-fit: contain; }
+  #cho { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 14px; align-items: center;
+         justify-content: center; color: #d1d5db; text-align: center; padding: 20px; font-size: 15px; }
+  #bao { position: absolute; left: 12px; bottom: 12px; background: rgba(17, 24, 39, .85); color: white; font-weight: 700;
+         font-size: 16px; padding: 8px 14px; border-radius: 10px; }
+  .hang { display: flex; gap: 10px; align-items: center; margin-top: 10px; flex-wrap: wrap; min-height: 40px; }
+  button, select { font-size: 14px; font-weight: 600; border-radius: 10px; padding: 10px 16px; border: 1px solid #d1d5db;
+                   background: white; color: #111827; cursor: pointer; max-width: 100%; }
+  button.chinh { background: #7048e8; border-color: #7048e8; color: white; }
+  button:focus-visible, select:focus-visible { outline: 3px solid #b197fc; outline-offset: 2px; }
+  #toc { color: #6b7280; font-size: 13px; margin-left: auto; font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div id="khung">
+  <video id="video" playsinline muted></video>
+  <canvas id="ve"></canvas>
+  <div id="bao" role="status" hidden></div>
+  <div id="cho"><div id="loi">Bật camera rồi đưa hoa vào khung hình.</div>
+    <button class="chinh" id="bat">Bật camera</button></div>
+</div>
+<div class="hang" id="nut" hidden>
+  <button id="tat">Tắt camera</button>
+  <select id="chon" aria-label="Chọn camera"></select>
+  <span id="toc"></span>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const video = $("video"), ve = $("ve"), CO = 960;
+let luong = null, so = 0, dangCho = false, lucGui = 0, tocDo = 0, phien = Math.random().toString(36).slice(2);
+
+function gui(type, them) { window.parent.postMessage({ isStreamlitMessage: true, type, ...them }, "*"); }
+function chieuCao() { gui("streamlit:setFrameHeight", { height: Math.ceil(document.body.getBoundingClientRect().height) + 4 }); }
+
+async function bat(id) {
+  tat(false);
+  $("loi").textContent = "Đang mở camera...";
+  try {
+    luong = await navigator.mediaDevices.getUserMedia({ audio: false,
+      video: { width: { ideal: 1280 }, height: { ideal: 720 }, ...(id ? { deviceId: { exact: id } } : { facingMode: "environment" }) } });
+  } catch (e) {
+    $("loi").textContent = e.name === "NotAllowedError"
+      ? "Trình duyệt chưa được phép dùng camera. Bấm biểu tượng ổ khoá cạnh địa chỉ web, cho phép Camera rồi thử lại."
+      : e.name === "NotFoundError" ? "Không tìm thấy camera nào."
+      : "Không mở được camera. Tắt ứng dụng khác đang dùng camera rồi thử lại.";
+    return;
+  }
+  video.srcObject = luong;
+  await video.play();
+  $("khung").style.aspectRatio = video.videoWidth + " / " + video.videoHeight;
+  $("cho").hidden = true; $("nut").hidden = false;
+  const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "videoinput");
+  const dang = luong.getVideoTracks()[0].getSettings().deviceId;
+  $("chon").replaceChildren(...ds.map((d, i) => new Option(d.label || "Camera " + (i + 1), d.deviceId, false, d.deviceId === dang)));
+  $("chon").hidden = ds.length < 2;
+  chieuCao();
+  dangCho = false;
+  guiKhung();
+}
+
+function tat(baoWeb = true) {
+  if (luong) luong.getTracks().forEach(t => t.stop());
+  luong = null; dangCho = false; tocDo = 0;
+  ve.getContext("2d").clearRect(0, 0, ve.width, ve.height);
+  $("cho").hidden = false; $("nut").hidden = true; $("bao").hidden = true; $("toc").textContent = "";
+  $("loi").textContent = "Bật camera rồi đưa hoa vào khung hình.";
+  if (baoWeb) gui("streamlit:setComponentValue", { value: { id: phien + "-" + (++so), anh: null }, dataType: "json" });
+  chieuCao();
+}
+
+const tam = document.createElement("canvas");
+function guiKhung() {
+  if (!luong || dangCho || !video.videoWidth) return;
+  const s = Math.min(1, CO / Math.max(video.videoWidth, video.videoHeight));
+  tam.width = Math.round(video.videoWidth * s); tam.height = Math.round(video.videoHeight * s);
+  tam.getContext("2d").drawImage(video, 0, 0, tam.width, tam.height);
+  dangCho = true; lucGui = performance.now();
+  gui("streamlit:setComponentValue", { value: { id: phien + "-" + (++so), anh: tam.toDataURL("image/jpeg", 0.8) }, dataType: "json" });
+}
+
+function veKhung(kq) {
+  const W = ve.width = ve.clientWidth * devicePixelRatio, H = ve.height = ve.clientHeight * devicePixelRatio;
+  const c = ve.getContext("2d"), tl = Math.min(W / kq.rong, H / kq.cao);
+  const lx = (W - kq.rong * tl) / 2, ly = (H - kq.cao * tl) / 2, co = Math.max(12 * devicePixelRatio, H / 40);
+  c.textBaseline = "top";
+  for (const o of kq.vat) {
+    const [x1, y1, x2, y2] = o.khung.map((v, i) => v * tl + (i % 2 ? ly : lx));
+    c.strokeStyle = o.mau; c.lineWidth = (o.dam ? 3 : 1.5) * devicePixelRatio;
+    c.strokeRect(x1, y1, x2 - x1, y2 - y1);
+    const f = i => (o.dam && i === 0 ? "700 " + co * 1.2 : "500 " + co) + "px Inter, -apple-system, Arial, sans-serif";
+    const rong = Math.max(...o.dong.map((s, i) => (c.font = f(i), c.measureText(s).width))) + co;
+    const cao = o.dong.length * co * 1.4 + co * .5;
+    const x = Math.max(0, Math.min(x1, W - rong)), y = y1 - cao >= 0 ? y1 - cao : Math.max(0, Math.min(y1, H - cao));
+    c.globalAlpha = .9; c.fillStyle = o.mau; c.fillRect(x, y, rong, cao); c.globalAlpha = 1;
+    c.fillStyle = "white";
+    o.dong.forEach((s, i) => { c.font = f(i); c.fillText(s, x + co / 2, y + co * .35 + i * co * 1.4); });
+  }
+}
+
+window.addEventListener("message", e => {
+  if (e.data.type !== "streamlit:render") return;
+  const kq = e.data.args.ket_qua;
+  // chi nhan ket qua cua dung khung hinh vua gui
+  if (!luong || !dangCho || !kq || kq.id !== phien + "-" + so) return;
+  veKhung(kq);
+  $("bao").textContent = kq.bao; $("bao").hidden = !kq.bao;
+  tocDo = tocDo ? tocDo * .8 + .2 * 1000 / (performance.now() - lucGui) : 1000 / (performance.now() - lucGui);
+  $("toc").textContent = "Quét " + tocDo.toFixed(1) + " lần/giây";
+  dangCho = false;
+  requestAnimationFrame(guiKhung);
+});
+// neu mat ket qua (web tai lai giua chung) thi gui khung khac
+setInterval(() => { if (dangCho && performance.now() - lucGui > 8000) { dangCho = false; guiKhung(); } }, 1000);
+
+$("bat").onclick = () => bat();
+$("tat").onclick = () => tat();
+$("chon").onchange = e => bat(e.target.value);
+new ResizeObserver(chieuCao).observe(document.body);
+gui("streamlit:componentReady", { apiVersion: 1 });
+chieuCao();
+</script>
+</body>
+</html>
